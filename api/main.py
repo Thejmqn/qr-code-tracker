@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from mangum import Mangum
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from supabase import Client, create_client
 
 app = FastAPI()
@@ -43,6 +43,11 @@ class TrackerPayload(BaseModel):
 class FingerprintPayload(BaseModel):
     location: str
     fingerprint: str
+
+
+class FingerprintEmailPayload(BaseModel):
+    fingerprint: str = Field(..., min_length=1, max_length=256)
+    email: str = Field(..., min_length=3, max_length=254)
 
 
 @app.get("/")
@@ -100,7 +105,7 @@ def get_tracker_visits(tracker_uuid: UUID):
     while True:
         response = (
             supabase.table("Location")
-            .select("id,name,link")
+            .select("id,name,link,latitude,longitude")
             .eq("tracker_id", tracker["id"])
             .order("id")
             .range(offset, offset + 999)
@@ -120,7 +125,7 @@ def get_tracker_visits(tracker_uuid: UUID):
         while True:
             response = (
                 supabase.table("Fingerprint")
-                .select("id,location,fingerprint,created_at")
+                .select("id,location,fingerprint,email,created_at")
                 .in_("location", batch)
                 .order("id")
                 .range(offset, offset + 999)
@@ -131,6 +136,7 @@ def get_tracker_visits(tracker_uuid: UUID):
                 visits_by_link[row["location"]].append({
                     "id": row["id"],
                     "fingerprint": row["fingerprint"],
+                    "email": row["email"],
                     "created_at": row["created_at"],
                 })
             if len(rows) < 1000:
@@ -143,6 +149,8 @@ def get_tracker_visits(tracker_uuid: UUID):
             {
                 "id": location["id"],
                 "name": location["name"],
+                "latitude": location["latitude"],
+                "longitude": location["longitude"],
                 "visits": visits_by_link.get(location["link"], []),
             }
             for location in locations
@@ -170,6 +178,26 @@ def create_fingerprint(payload: FingerprintPayload):
         raise HTTPException(status_code=502, detail="Fingerprint insert failed")
 
     return {"location_name": location_response.data[0]["name"] or "Unnamed location"}
+
+
+@app.post("/fingerprint/email")
+def update_fingerprint_email(payload: FingerprintEmailPayload):
+    email = payload.email.strip()
+    local_part, separator, domain = email.partition("@")
+    if not separator or not local_part or not domain or "@" in domain or any(
+        character.isspace() for character in email
+    ):
+        raise HTTPException(status_code=422, detail="Invalid email address")
+
+    response = (
+        supabase.table("Fingerprint")
+        .update({"email": email})
+        .eq("fingerprint", payload.fingerprint)
+        .execute()
+    )
+    if not response.data:
+        raise HTTPException(status_code=404, detail="Fingerprint not found")
+    return {"message": "Email address saved"}
 
 
 @app.post("/tracker/{name}", status_code=201)

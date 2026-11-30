@@ -20,7 +20,8 @@
   font-weight: 600;
 }
 
-.app input {
+.app input,
+.app textarea {
   box-sizing: border-box;
   width: 100%;
   padding: 12px 14px;
@@ -29,7 +30,8 @@
   font: inherit;
 }
 
-.app input:focus-visible {
+.app input:focus-visible,
+.app textarea:focus-visible {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
 }
@@ -102,19 +104,22 @@
 }
 
 .locations {
-  min-height: 48px;
   margin: 0;
-  padding: 12px;
-  overflow-x: auto;
+  padding: 12px 12px 12px 36px;
   border: 1px solid #d6dce5;
   border-radius: 8px;
   background: #fff;
   color: #17212f;
-  font: 0.9rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
-  white-space: pre-wrap;
+  line-height: 1.5;
 }
 
-.api-test button {
+.locations li + li {
+  margin-top: 8px;
+}
+
+.api-test button,
+.location-contact button,
+.visits-toggle {
   display: block;
   margin-top: 12px;
   padding: 10px 16px;
@@ -126,11 +131,14 @@
   cursor: pointer;
 }
 
-.api-test button:hover:not(:disabled) {
+.api-test button:hover:not(:disabled),
+.location-contact button:hover:not(:disabled),
+.visits-toggle:hover {
   background: #1d4ed8;
 }
 
-.api-test button:disabled {
+.api-test button:disabled,
+.location-contact button:disabled {
   opacity: 0.6;
   cursor: wait;
 }
@@ -166,4 +174,14 @@
 .visits-location li {
   overflow-wrap: anywhere;
   margin-bottom: 8px;
+}
+
+.visits-map-popup {
+  max-height: 240px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.visits-map-popup ul {
+  padding-left: 20px;
 }

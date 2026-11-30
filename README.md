@@ -63,3 +63,13 @@ fingerprint, stores them in Supabase, and returns the Location name. Configure
 your frontend host to serve `index.html` for these paths so direct visits reach
 the app. Visitor fingerprints are collected automatically on Location visits;
 provide appropriate privacy notice and retention controls for your deployment.
+
+After recording a Location visit, the page shows an email and maintenance
+problem form. Submission sends only `email` and the recorded `fingerprint` to
+`POST /fingerprint/email`, which updates the email on every matching
+Fingerprint row. The maintenance text is discarded on successful submission.
+
+The visits report includes Location coordinates and a Leaflet/OpenStreetMap
+map. Pins appear only for Locations with valid coordinates and at least one
+matching fingerprint or email. The search filter updates both the report and
+map popups, which list the matching fingerprints and email addresses.
